@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://via.placeholder.com/150/7c5cfc/ffffff?text=PixelForge" alt="PixelForge Logo" width="120" height="120" style="border-radius: 20px;">
+  <img src="/images/Screenshot 2026-05-08 032730.png" alt="PixelForge Logo" width="120" height="120" style="border-radius: 20px;">
   
   # 🎨 PixelForge — Advanced Image Editor
 
