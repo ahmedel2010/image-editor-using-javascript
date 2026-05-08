@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PixelForge - A professional browser-based image editor.">
+  <title>PixelForge — Image Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'sans-serif'] },
+          colors: {
+            deep:    '#0a0a0f',
+            primary: '#111118',
+            secondary:'#1a1a24',
+            tertiary: '#22222e',
+            hover:    '#2a2a38',
+            active:   '#32324a',
+            border:   '#2a2a3a',
+            accent:   '#7c5cfc',
+            'accent-hover': '#9078ff',
+            'accent-glow':  'rgba(124,92,252,0.25)',
+            muted:    '#5a5a70',
+            sub:      '#9595a8',
+          },
+          animation: {
+            'logo-glow': 'logoGlow 3s ease-in-out infinite alternate',
+            'pulse-glow':'pulseGlow 2.5s ease-in-out infinite',
+            'fade-up':   'fadeInUp 0.6s ease-out',
+            'panel-in':  'panelIn 0.25s ease-out',
+            'modal-in':  'modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1)',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="font-inter bg-deep text-[#eaeaf0] h-screen overflow-hidden antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Export Modal -->
+  <div id="export-modal" class="fixed inset-0 bg-black/75 z-[1000] hidden items-center justify-center animate-fade-up">
+    <div class="bg-primary border border-border rounded-2xl shadow-2xl w-[420px] max-w-[90vw] animate-modal-in">
+      <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border">
+        <h3 class="flex items-center gap-2 text-base font-semibold">
+          <span class="material-icons-round text-accent text-xl">save_alt</span> Export Image
+        </h3>
+        <button id="modal-close-btn" class="icon-btn"><span class="material-icons-round">close</span></button>
+      </div>
+      <div class="px-6 py-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-sub">Format</label>
+          <select id="export-format" class="bg-secondary border border-border rounded-md px-3 py-2 text-[#eaeaf0] text-sm outline-none focus:border-accent">
+            <option value="image/png">PNG (Lossless)</option>
+            <option value="image/jpeg">JPEG (Compressed)</option>
+            <option value="image/webp">WebP (Modern)</option>
+          </select>
+        </div>
+        <div id="quality-field" class="flex flex-col gap-1.5 hidden">
+          <label class="text-xs font-medium text-sub">Quality: <span id="quality-value" class="text-accent font-bold">92</span>%</label>
+          <input type="range" id="export-quality" class="styled-slider" min="10" max="100" value="92">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-sub">File Name</label>
+          <input type="text" id="export-name" value="pixelforge-image" placeholder="Enter file name"
+            class="bg-secondary border border-border rounded-md px-3 py-2 text-[#eaeaf0] text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/30">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2.5 px-6 pb-5 pt-4 border-t border-border">
+        <button id="export-cancel-btn" class="btn-ghost">Cancel</button>
+        <button id="export-confirm-btn" class="btn-primary">
+          <span class="material-icons-round text-[18px]">download</span> Export
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="flex flex-col h-screen w-screen">
+
+    <!-- Toolbar -->
+    <header id="toolbar" class="h-14 bg-primary border-b border-border flex items-center justify-between px-4 z-[100] flex-shrink-0">
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-2 mr-3">
+          <span class="material-icons-round text-[26px] gradient-text animate-logo-glow">auto_fix_high</span>
+          <span class="text-base font-light tracking-wide text-sub">Pixel<strong class="font-bold text-[#eaeaf0]">Forge</strong></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="undo-btn" class="tool-btn" title="Undo (Ctrl+Z)" disabled>
+          <span class="material-icons-round text-xl">undo</span>
+        </button>
+        <button id="redo-btn" class="tool-btn" title="Redo (Ctrl+Y)" disabled>
+          <span class="material-icons-round text-xl">redo</span>
+        </button>
+        <div class="w-px h-6 bg-border mx-1"></div>
+        <button id="zoom-in-btn" class="tool-btn" title="Zoom In"><span class="material-icons-round text-xl">zoom_in</span></button>
+        <span id="zoom-label" class="text-xs text-muted w-11 text-center tabular-nums">100%</span>
+        <button id="zoom-out-btn" class="tool-btn" title="Zoom Out"><span class="material-icons-round text-xl">zoom_out</span></button>
+        <button id="zoom-fit-btn" class="tool-btn" title="Fit to Screen"><span class="material-icons-round text-xl">fit_screen</span></button>
+        <div class="w-px h-6 bg-border mx-1"></div>
+        <button id="compare-btn" class="tool-btn" title="Compare Original (Hold)"><span class="material-icons-round text-xl">compare</span></button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="reset-all-btn" class="tool-btn" title="Reset All">
+          <span class="material-icons-round text-xl">restart_alt</span>
+          <span class="text-xs">Reset</span>
+        </button>
+        <button id="export-btn" class="btn-primary" title="Export (Ctrl+S)">
+          <span class="material-icons-round text-[18px]">save_alt</span> Export
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <main class="flex flex-1 overflow-hidden">
+
+      <!-- Left Tool Sidebar -->
+      <aside class="w-[68px] bg-primary border-r border-border flex flex-col items-center py-3 gap-1 flex-shrink-0">
+        <button class="sidebar-tool active" data-tool="filters" title="Filters">
+          <span class="material-icons-round text-[22px]">tune</span>
+          <span class="text-[10px] font-medium">Filters</span>
+        </button>
+        <button class="sidebar-tool" data-tool="transform" title="Transform">
+          <span class="material-icons-round text-[22px]">crop_rotate</span>
+          <span class="text-[10px] font-medium">Transform</span>
+        </button>
+        <button class="sidebar-tool" data-tool="crop" title="Crop">
+          <span class="material-icons-round text-[22px]">crop</span>
+          <span class="text-[10px] font-medium">Crop</span>
+        </button>
+        <button class="sidebar-tool" data-tool="draw" title="Draw">
+          <span class="material-icons-round text-[22px]">brush</span>
+          <span class="text-[10px] font-medium">Draw</span>
+        </button>
+        <button class="sidebar-tool" data-tool="text" title="Text">
+          <span class="material-icons-round text-[22px]">title</span>
+          <span class="text-[10px] font-medium">Text</span>
+        </button>
+      </aside>
+
+      <!-- Canvas Area -->
+      <section id="canvas-area" class="flex-1 flex items-center justify-center bg-deep relative overflow-hidden">
+        <!-- Empty State -->
+        <div id="empty-state" class="flex flex-col items-center gap-4 text-center animate-fade-up">
+          <div class="w-24 h-24 rounded-full flex items-center justify-center gradient-bg animate-pulse-glow shadow-[0_0_40px_rgba(124,92,252,0.4)]">
+            <span class="material-icons-round text-white text-5xl">add_photo_alternate</span>
+          </div>
+          <h2 class="text-2xl font-semibold gradient-text">Start Editing</h2>
+          <p class="text-muted text-sm max-w-[280px]">Drag & drop an image here, or click to upload</p>
+          <label for="upload" class="btn-primary btn-lg cursor-pointer">
+            <span class="material-icons-round text-[18px]">upload_file</span> Choose Image
+          </label>
+          <input type="file" id="upload" accept="image/*" hidden>
+        </div>
+        <!-- Canvas Wrapper -->
+        <div id="canvas-wrapper" class="relative inline-block bg-[#0d0d14] rounded-xl shadow-[0_0_0_1px_#2a2a3a,0_8px_32px_rgba(0,0,0,0.5)] cursor-crosshair transition-transform duration-300 hidden">
+          <canvas id="canvas" class="block rounded-xl max-w-[70vw] max-h-[calc(100vh-88px-32px)]"></canvas>
+          <img id="img" class="hidden">
+          <div id="crop-overlay" class="absolute inset-0 bg-black/50 cursor-crosshair rounded-xl hidden">
+            <div id="crop-selection" class="absolute border-2 border-dashed border-accent"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar -->
+      <aside class="w-[300px] bg-primary border-l border-border overflow-y-auto flex-shrink-0 flex flex-col">
+
+        <!-- Filters Panel -->
+        <div id="panel-filters" class="animate-panel-in">
+          <div class="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border">
+            <span class="material-icons-round text-accent text-xl">tune</span>
+            <h3 class="text-sm font-semibold">Adjustments</h3>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-3.5">
+            <!-- Sliders -->
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Brightness</label><span class="slider-value" id="brightness-val">100%</span></div><input type="range" id="brightness" class="styled-slider" min="0" max="200" value="100" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Contrast</label><span class="slider-value" id="contrast-val">100%</span></div><input type="range" id="contrast" class="styled-slider" min="0" max="200" value="100" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Saturate</label><span class="slider-value" id="saturate-val">100%</span></div><input type="range" id="saturate" class="styled-slider" min="0" max="200" value="100" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Sepia</label><span class="slider-value" id="sepia-val">0%</span></div><input type="range" id="sepia" class="styled-slider" min="0" max="100" value="0" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Grayscale</label><span class="slider-value" id="grayscale-val">0%</span></div><input type="range" id="grayscale" class="styled-slider" min="0" max="100" value="0" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Blur</label><span class="slider-value" id="blur-val">0px</span></div><input type="range" id="blur" class="styled-slider" min="0" max="20" value="0" step="0.5" data-unit="px"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Hue Rotate</label><span class="slider-value" id="hue-rotate-val">0°</span></div><input type="range" id="hue-rotate" class="styled-slider" min="0" max="360" value="0" data-unit="°"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Opacity</label><span class="slider-value" id="opacity-val">100%</span></div><input type="range" id="opacity" class="styled-slider" min="0" max="100" value="100" data-unit="%"></div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Invert</label><span class="slider-value" id="invert-val">0%</span></div><input type="range" id="invert" class="styled-slider" min="0" max="100" value="0" data-unit="%"></div>
+          </div>
+        </div>
+
+        <!-- Transform Panel -->
+        <div id="panel-transform" class="animate-panel-in hidden">
+          <div class="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border">
+            <span class="material-icons-round text-accent text-xl">crop_rotate</span>
+            <h3 class="text-sm font-semibold">Transform</h3>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="rotate-left-btn" class="transform-btn"><span class="material-icons-round text-2xl">rotate_left</span><span class="text-[11px]">Rotate Left</span></button>
+              <button id="rotate-right-btn" class="transform-btn"><span class="material-icons-round text-2xl">rotate_right</span><span class="text-[11px]">Rotate Right</span></button>
+              <button id="flip-h-btn" class="transform-btn"><span class="material-icons-round text-2xl">flip</span><span class="text-[11px]">Flip H</span></button>
+              <button id="flip-v-btn" class="transform-btn"><span class="material-icons-round text-2xl" style="transform:rotate(90deg)">flip</span><span class="text-[11px]">Flip V</span></button>
+            </div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Free Rotate</label><span class="slider-value" id="rotate-angle-val">0°</span></div><input type="range" id="rotate-angle" class="styled-slider" min="-180" max="180" value="0" data-unit="°"></div>
+          </div>
+        </div>
+
+        <!-- Crop Panel -->
+        <div id="panel-crop" class="animate-panel-in hidden">
+          <div class="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border">
+            <span class="material-icons-round text-accent text-xl">crop</span>
+            <h3 class="text-sm font-semibold">Crop</h3>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-4">
+            <p class="text-[12px] text-muted leading-relaxed bg-secondary rounded-md px-3 py-2.5 border-l-[3px] border-accent">Click and drag on the image to select the crop area.</p>
+            <div class="flex gap-1.5 flex-wrap">
+              <button class="preset-btn active" data-ratio="free">Free</button>
+              <button class="preset-btn" data-ratio="1:1">1:1</button>
+              <button class="preset-btn" data-ratio="4:3">4:3</button>
+              <button class="preset-btn" data-ratio="16:9">16:9</button>
+            </div>
+            <div class="flex gap-2 mt-2">
+              <button id="crop-cancel-btn" class="btn-ghost flex-1">Cancel</button>
+              <button id="crop-apply-btn" class="btn-primary flex-1"><span class="material-icons-round text-[18px]">check</span> Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Draw Panel -->
+        <div id="panel-draw" class="animate-panel-in hidden">
+          <div class="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border">
+            <span class="material-icons-round text-accent text-xl">brush</span>
+            <h3 class="text-sm font-semibold">Draw</h3>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-4">
+            <div class="flex gap-1.5">
+              <button class="draw-tool-btn active" data-draw-tool="brush" title="Brush"><span class="material-icons-round text-xl">brush</span></button>
+              <button class="draw-tool-btn" data-draw-tool="eraser" title="Eraser"><span class="material-icons-round text-xl">auto_fix_normal</span></button>
+              <button class="draw-tool-btn" data-draw-tool="line" title="Line"><span class="material-icons-round text-xl">show_chart</span></button>
+              <button class="draw-tool-btn" data-draw-tool="rect" title="Rectangle"><span class="material-icons-round text-xl">crop_square</span></button>
+              <button class="draw-tool-btn" data-draw-tool="circle" title="Circle"><span class="material-icons-round text-xl">circle</span></button>
+            </div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Brush Size</label><span class="slider-value" id="brush-size-val">5px</span></div><input type="range" id="brush-size" class="styled-slider" min="1" max="50" value="5" data-unit="px"></div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-sub">Color</label>
+              <div class="flex items-center gap-2.5">
+                <input type="color" id="draw-color" value="#ff4081" class="color-input">
+                <span id="color-preview" class="w-6 h-6 rounded-full border-2 border-border transition-colors" style="background:#ff4081"></span>
+              </div>
+            </div>
+            <button id="clear-draw-btn" class="btn-ghost w-full mt-1">
+              <span class="material-icons-round text-[18px]">delete_sweep</span> Clear Drawing
+            </button>
+          </div>
+        </div>
+
+        <!-- Text Panel -->
+        <div id="panel-text" class="animate-panel-in hidden">
+          <div class="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border">
+            <span class="material-icons-round text-accent text-xl">title</span>
+            <h3 class="text-sm font-semibold">Text Overlay</h3>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-sub">Text</label>
+              <input type="text" id="text-input" placeholder="Type your text here..."
+                class="bg-secondary border border-border rounded-md px-3 py-2 text-[#eaeaf0] text-sm outline-none focus:border-accent">
+            </div>
+            <div class="slider-group"><div class="flex justify-between"><label class="text-xs font-medium text-sub">Font Size</label><span class="slider-value" id="text-size-val">32px</span></div><input type="range" id="text-size" class="styled-slider" min="12" max="120" value="32" data-unit="px"></div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-sub">Font Family</label>
+              <select id="text-font" class="bg-secondary border border-border rounded-md px-3 py-2 text-[#eaeaf0] text-sm outline-none focus:border-accent">
+                <option>Inter</option><option>Arial</option><option>Georgia</option>
+                <option>Courier New</option><option>Times New Roman</option><option>Impact</option>
+              </select>
+            </div>
+            <div class="flex gap-1.5">
+              <button id="text-bold-btn" class="style-btn"><b>B</b></button>
+              <button id="text-italic-btn" class="style-btn"><i>I</i></button>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-medium text-sub">Text Color</label>
+              <div class="flex items-center gap-2.5">
+                <input type="color" id="text-color" value="#ffffff" class="color-input">
+                <span id="text-color-preview" class="w-6 h-6 rounded-full border-2 border-border" style="background:#ffffff"></span>
+              </div>
+            </div>
+            <p class="text-[12px] text-muted leading-relaxed bg-secondary rounded-md px-3 py-2.5 border-l-[3px] border-accent">Click on the image to place your text.</p>
+            <button id="apply-text-btn" class="btn-primary w-full mt-1">
+              <span class="material-icons-round text-[18px]">check</span> Apply Text
+            </button>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <!-- Status Bar -->
+    <footer class="h-8 bg-primary border-t border-border flex items-center justify-between px-4 flex-shrink-0">
+      <span id="img-dimensions" class="text-[11px] text-muted">No image loaded</span>
+      <span class="text-[11px] text-muted flex items-center gap-1">
+        <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Z</kbd> Undo &nbsp;
+        <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Y</kbd> Redo &nbsp;
+        <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">S</kbd> Export
+      </span>
+    </footer>
+
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
