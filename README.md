@@ -91,8 +91,7 @@ Since PixelForge is entirely client-side, setup is instantaneous!
 ---
 
 ## 🎨 UI Showcase
-*(You can add a screenshot of your beautiful interface here by replacing `screenshot.png` with your actual image path)*
-![PixelForge UI Placeholder](https://via.placeholder.com/1200x600/111118/7c5cfc?text=PixelForge+Workspace)
+
 
 ---
 
